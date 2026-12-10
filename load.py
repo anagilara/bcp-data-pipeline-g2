@@ -2,17 +2,22 @@ import sqlite3
 from pathlib import Path
 
 import pandas as pd
+from pyspark.sql import DataFrame
 
 
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "bcp.db"
 
 
-def load(df: pd.DataFrame, db_path: Path = DB_PATH) -> int:
-    """Reemplaza la tabla transacciones con el DataFrame limpio."""
+def load(df: DataFrame, db_path: Path = DB_PATH) -> int:
+    """Reemplaza la tabla transacciones con el DataFrame de Spark limpio."""
+    pandas_df = pd.DataFrame(
+        [row.asDict(recursive=True) for row in df.collect()],
+        columns=df.columns,
+    )
     with sqlite3.connect(db_path) as connection:
-        df.to_sql("transacciones", connection, if_exists="replace", index=False)
-    return len(df)
+        pandas_df.to_sql("transacciones", connection, if_exists="replace", index=False)
+    return len(pandas_df)
 
 
 def read_table(db_path: Path = DB_PATH, limit: int = 5) -> tuple[list[str], pd.DataFrame]:

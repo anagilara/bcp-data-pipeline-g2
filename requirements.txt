@@ -1,1 +1,2 @@
-pandas
+pandas<3
+pyspark

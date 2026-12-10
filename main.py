@@ -7,9 +7,17 @@ TIPO_CAMBIO_PEN_USD = PEN_TO_USD_DEFAULT
 
 
 def main() -> None:
-    source = extract()
-    cleaned = transform(source, tipo_cambio=TIPO_CAMBIO_PEN_USD)
-    loaded_rows = load(cleaned)
+    spark = None
+    try:
+        source = extract()
+        spark = source.sparkSession
+        cleaned = transform(source, tipo_cambio=TIPO_CAMBIO_PEN_USD)
+        loaded_rows = load(cleaned)
+    except ValueError as error:
+        raise SystemExit(f"Error de validación de datos: {error}") from error
+    finally:
+        if spark is not None:
+            spark.stop()
 
     print(f"Filas cargadas: {loaded_rows}")
 
