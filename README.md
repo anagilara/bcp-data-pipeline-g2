@@ -7,6 +7,7 @@ y SQLite para almacenarlos.
 
 Procesar un archivo CSV de transacciones para:
 
+- validar su esquema de columnas y tipos con Pandera,
 - validar y normalizar datos (fechas, montos y canal),
 - generar columnas derivadas para análisis (`monto_usd`, `categoria`, `flag_alerta`),
 - cargar el resultado limpio en SQLite en la tabla `transacciones`.
@@ -19,7 +20,7 @@ Las transacciones con `flag_alerta = true` se registran en logs con la cuenta en
 
 ```mermaid
 flowchart TD
-    A[transacciones.csv] --> B[Extract - PySpark read csv]
+    A[transacciones.csv] --> B[Extract - Validar Pandera y leer CSV con PySpark]
     B --> C[Transform]
     C --> C1[Normalizar fecha y monto]
     C --> C2[Validar formato de fecha]
@@ -32,10 +33,29 @@ flowchart TD
 ```
 
 Antes de iniciar la transformación, Pandera valida que el CSV tenga exactamente las
-seis columnas esperadas en este orden: `id`, `fecha`, `cuenta`, `monto`, `moneda`
-y `canal`. Los tipos esperados son entero, texto, texto, numérico (`double`), texto
-y texto, respectivamente. Las columnas pueden contener valores nulos; las filas
-incompletas se eliminan durante la transformación.
+seis columnas esperadas.
+
+## Esquema esperado del CSV de entrada
+
+El archivo debe contener las siguientes columnas en este orden:
+
+| Columna | Tipo Pandera | Reglas |
+|---|---|---|
+| `id` | entero (`Int64`) | Se acepta nulo y se convierte a entero. |
+| `fecha` | texto (`String`) | Se acepta nulo; la transformación valida los formatos admitidos. |
+| `cuenta` | texto (`String`) | Se acepta nulo. |
+| `monto` | numérico (`Float64`) | Se acepta nulo y se convierte a `double`; valores negativos se descartan durante la transformación. |
+| `moneda` | texto (`String`) | Se acepta nulo. |
+| `canal` | texto (`String`) | Se acepta nulo. |
+
+No se permiten columnas adicionales ni un orden distinto. Los valores que no puedan
+convertirse al tipo declarado se rechazan antes de iniciar Spark.
+
+El módulo `extract.validar_esquema_csv(df)` valida un `pandas.DataFrame`. La función
+`extract.extract(csv_path)` realiza esta validación automáticamente al leer el CSV.
+Si el esquema es inválido, se lanza `ValueError` con el prefijo
+`Esquema CSV inválido:`. Si el archivo no existe, se conserva el
+`FileNotFoundError`; si no puede analizarse, se lanza `ValueError`.
 
 ## Cómo ejecutarlo
 
