@@ -31,6 +31,12 @@ flowchart TD
     C7 --> D[Load - SQLite tabla transacciones]
 ```
 
+Antes de iniciar la transformación, Pandera valida que el CSV tenga exactamente las
+seis columnas esperadas en este orden: `id`, `fecha`, `cuenta`, `monto`, `moneda`
+y `canal`. Los tipos esperados son entero, texto, texto, numérico (`double`), texto
+y texto, respectivamente. Las columnas pueden contener valores nulos; las filas
+incompletas se eliminan durante la transformación.
+
 ## Cómo ejecutarlo
 
 ```bash
