@@ -12,6 +12,8 @@ Procesar un archivo CSV de transacciones para:
 - cargar el resultado limpio en SQLite en la tabla `transacciones`.
 
 Si el CSV contiene fechas inválidas, el pipeline falla con un error de validación explícito.
+Las transacciones con `flag_alerta = true` se registran en logs con la cuenta enmascarada
+(solo se muestran los últimos 4 dígitos).
 
 ## Flujo del pipeline
 

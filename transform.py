@@ -15,6 +15,47 @@ CANAL_CODIGO = {
     "cajero": "VE",
 }
 
+
+def enmascarar_cuenta(cuenta: object | None) -> str:
+    """Enmascara un número de cuenta mostrando solo los últimos cuatro dígitos."""
+    if cuenta is None:
+        return "****"
+    cuenta_limpia = str(cuenta).strip()
+    if not cuenta_limpia:
+        return "****"
+    if len(cuenta_limpia) <= 4:
+        return cuenta_limpia
+    return f"{'*' * (len(cuenta_limpia) - 4)}{cuenta_limpia[-4:]}"
+
+
+def registrar_transacciones_con_alerta(df: DataFrame) -> None:
+    """Registra en log las transacciones que tienen ``flag_alerta`` activado."""
+    filas_alerta = (
+        df.filter(F.col("flag_alerta") == F.lit(True))
+        .select("id", "cuenta", "monto", "moneda", "fecha", "canal")
+        .collect()
+    )
+
+    if not filas_alerta:
+        LOGGER.info("No se encontraron transacciones con flag_alerta activado.")
+        return
+
+    LOGGER.warning(
+        "Se encontraron %d transacciones con flag_alerta activado.",
+        len(filas_alerta),
+    )
+    for fila in filas_alerta:
+        LOGGER.warning(
+            "Transacción en alerta: id=%s cuenta=%s monto=%s moneda=%s fecha=%s canal=%s",
+            fila["id"],
+            enmascarar_cuenta(fila["cuenta"]),
+            fila["monto"],
+            fila["moneda"],
+            fila["fecha"],
+            fila["canal"],
+        )
+
+
 def normalizar_canal(canal: str) -> str:
     """Normaliza el nombre del canal eliminando acentos y espacios en blanco."""
     if not canal:
@@ -139,5 +180,7 @@ def transform(
         .when(F.col("monto") <= 10000, "media")
         .otherwise("alta"),
     ).withColumn("flag_alerta", F.col("monto") > 10000)
+
+    registrar_transacciones_con_alerta(cleaned)
 
     return cleaned

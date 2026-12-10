@@ -1,0 +1,4 @@
+- Usa Python 3.11, pandas y type hints.
+- Escribe los docstrings en español.
+- Enmascara los números de cuenta en logs (solo los últimos 4 dígitos).
+- Las pruebas se hacen con pytest.
