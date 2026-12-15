@@ -1,5 +1,4 @@
-# bcp-data-pipeline-g2
-
+# bcp-data-pipeline-g
 Pipeline ETL de transacciones que usa PySpark para extraer y transformar los datos,
 y SQLite para almacenarlos.
 
